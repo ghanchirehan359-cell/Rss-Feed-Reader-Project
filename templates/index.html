@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block content %}
+<section class="welcome-row">
+  <div><p class="section-kicker">YOUR READING SPACE</p><h1>Your reading, <span>in one place.</span></h1><p class="muted-copy">Catch up on the latest from the sources you trust.</p></div>
+  <form method="post" action="{{ url_for('refresh_all_feeds') }}" class="refresh-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-outline-primary" type="submit"><i class="bi bi-arrow-clockwise"></i> Refresh all feeds</button></form>
+</section>
+<section class="stats-grid">
+  <div class="stat-card"><div class="stat-icon blue"><i class="bi bi-rss"></i></div><div><span>YOUR FEEDS</span><strong>{{ stats.feeds }}</strong><small>sources followed</small></div></div>
+  <div class="stat-card"><div class="stat-icon violet"><i class="bi bi-newspaper"></i></div><div><span>ALL ARTICLES</span><strong>{{ stats.articles }}</strong><small>stories collected</small></div></div>
+  <div class="stat-card"><div class="stat-icon amber"><i class="bi bi-envelope-open"></i></div><div><span>UNREAD</span><strong>{{ stats.unread }}</strong><small>waiting for you</small></div></div>
+  <div class="stat-card"><div class="stat-icon rose"><i class="bi bi-bookmark-heart"></i></div><div><span>BOOKMARKS</span><strong>{{ stats.bookmarks }}</strong><small>saved for later</small></div></div>
+</section>
+<section class="article-section">
+  <div class="section-heading"><div><p class="section-kicker">THE LATEST</p><h2>{% if mode == 'unread' %}Unread articles{% elif mode == 'bookmarked' %}Bookmarked articles{% elif mode == 'all' %}All articles{% else %}Recent articles{% endif %}</h2></div><a class="text-link" href="{{ url_for('index', view='all') }}">View all <i class="bi bi-arrow-right"></i></a></div>
+  <form class="filter-bar" method="get" action="{{ url_for('index') }}">
+    <input type="hidden" name="view" value="{{ mode }}">
+    <label class="search-input"><i class="bi bi-search"></i><input name="q" value="{{ search }}" placeholder="Search article titles..." aria-label="Search article titles"></label>
+    <select name="feed_id" class="form-select" aria-label="Filter by feed"><option value="">All sources</option>{% for feed in feeds %}<option value="{{ feed.id }}" {% if selected_feed == feed.id|string %}selected{% endif %}>{{ feed.name }}</option>{% endfor %}</select>
+    <label class="date-filter"><span>From</span><input type="date" name="date_from" value="{{ date_from }}" aria-label="Publication date from"></label>
+    <label class="date-filter"><span>To</span><input type="date" name="date_to" value="{{ date_to }}" aria-label="Publication date to"></label>
+    <button class="btn btn-primary filter-button" type="submit">Filter</button>
+    {% if search or selected_feed or date_from or date_to %}<a class="clear-filters" href="{{ url_for('index', view=mode) }}">Clear</a>{% endif %}
+  </form>
+  {% if articles %}
+  <div class="article-list">
+    {% for article in articles %}
+    <article class="article-card {% if not article.is_read %}unread-card{% endif %}">
+      <div class="article-mark"><span class="source-avatar">{{ article.feed_name[:1]|upper }}</span></div>
+      <div class="article-main">
+        <div class="article-meta"><span class="source-name">{{ article.feed_name }}</span><span class="meta-dot">·</span><time>{% if article.published %}{{ article.published|datetimeformat }}{% else %}Date unavailable{% endif %}</time>{% if not article.is_read %}<span class="unread-label">UNREAD</span>{% endif %}</div>
+        <h3><a href="{{ article.link }}" target="_blank" rel="noopener noreferrer">{{ article.title }}</a></h3>
+        {% if article.summary %}<p class="article-summary">{{ article.summary|striptags|truncate(220) }}</p>{% endif %}
+        <div class="article-actions">
+          <a class="btn btn-sm btn-read" href="{{ article.link }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> Read article</a>
+          <form method="post" action="{{ url_for('mark_' + ('unread' if article.is_read else 'read'), article_id=article.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="action-button" type="submit"><i class="bi bi-{% if article.is_read %}envelope{% else %}check2{% endif %}"></i> Mark {{ 'unread' if article.is_read else 'read' }}</button></form>
+          <form method="post" action="{{ url_for('toggle_bookmark', article_id=article.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ request.full_path }}"><button class="action-button {% if article.is_bookmarked %}bookmarked{% endif %}" type="submit"><i class="bi bi-bookmark{% if article.is_bookmarked %}-fill{% endif %}"></i> {{ 'Saved' if article.is_bookmarked else 'Save' }}</button></form>
+        </div>
+      </div>
+      <div class="article-side"><a class="icon-link" href="{{ article.link }}" target="_blank" rel="noopener noreferrer" aria-label="Open original article"><i class="bi bi-arrow-up-right"></i></a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state"><div class="empty-icon"><i class="bi bi-journal-richtext"></i></div><h3>{% if search or selected_feed or date_from or date_to %}No matching articles{% elif mode == 'unread' %}You're all caught up{% else %}Your reading list starts here{% endif %}</h3><p>{% if search or selected_feed or date_from or date_to %}Try changing your search or filters.{% elif stats.feeds == 0 %}Add an RSS or Atom feed to collect stories from your favorite publishers.{% else %}Refresh your feeds to check for new stories.{% endif %}</p><a class="btn btn-primary" href="{{ url_for('feeds') }}">{% if stats.feeds == 0 %}<i class="bi bi-plus-lg"></i> Add your first feed{% else %}<i class="bi bi-rss"></i> Manage feeds{% endif %}</a></div>
+  {% endif %}
+</section>
+{% endblock %}

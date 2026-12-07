@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · Something went wrong{% endblock %}
+{% block page_title %}{{ code }}{% endblock %}
+{% block content %}<div class="empty-state error-state"><div class="empty-icon"><i class="bi bi-exclamation-circle"></i></div><h3>{{ code }} · We couldn't complete that</h3><p>{{ message }}</p><a href="{{ url_for('index') }}" class="btn btn-primary">Back to dashboard</a></div>{% endblock %}
